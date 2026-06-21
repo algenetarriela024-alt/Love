@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>For You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-a:#fff6ef;
+    --bg-b:#ffe3ec;
+    --pink:#ff8fab;
+    --pink-soft:#ffc2d1;
+    --lavender:#c9a7eb;
+    --peach:#ffc9a8;
+    --yellow:#ffd166;
+    --ink:#4a3b52;
+    --ink-muted:#8b7a95;
+    --display:'Baloo 2', cursive;
+    --body:'Nunito', sans-serif;
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: linear-gradient(160deg, var(--bg-a) 0%, var(--bg-b) 100%);
+    color: var(--ink);
+    font-family: var(--body);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    position: fixed; width: 100%;
+  }
+
+  /* Intro overlay */
+  body.intro-lock{ overflow:hidden; }
+  .intro-overlay{
+    position: fixed; inset:0; z-index: 999;
+    display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(160deg, var(--bg-a) 0%, var(--bg-b) 100%);
+    transition: opacity 0.8s ease;
+  }
+  .intro-overlay.hide{ opacity:0; pointer-events:none; }
+  .intro-text{
+    font-family: var(--display); font-weight: 700; color: var(--pink);
+    font-size: clamp(2.2rem, 11vw, 4rem); text-align:center; padding: 0 1.5rem;
+    max-width: 16ch; opacity:0; transform: scale(0.6);
+    transition: opacity 0.35s ease, transform 0.35s cubic-bezier(.34,1.56,.64,1);
+  }
+  .intro-text.show{ opacity:1; transform: scale(1); }
+  .intro-text.number{ font-size: clamp(3.5rem, 18vw, 6rem); color: var(--lavender); }
+
+  /* Float animations */
+  .floaters{ position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+  .heart{ position:absolute; bottom:-10%; font-size:16px; line-height:1; opacity:0.55; animation: rise linear infinite; user-select:none; }
+  .heart.lav{ color: var(--lavender); }
+  .heart.peach{ color: var(--peach); }
+  .heart:not(.lav):not(.peach){ color: var(--pink-soft); }
+  @keyframes rise{
+    0%{ transform: translateY(0) translateX(0) rotate(0deg); opacity:0; }
+    10%{ opacity:0.6; }
+    90%{ opacity:0.4; }
+    100%{ transform: translateY(-115vh) translateX(20px) rotate(20deg); opacity:0; }
+  }
+
+  /* App Shell */
+  .app{ position: relative; height: 100vh; height: 100dvh; max-width: 620px; margin: 0 auto; overflow: hidden; z-index: 1; }
+
+  /* IG Story Progress Bars */
+  .story-progress{
+    position:absolute; top: clamp(10px, 2vh, 15px); left: 15px; right: 15px;
+    display:flex; gap: 6px; z-index: 10;
+  }
+  .progress-segment{
+    flex: 1; height: 4px; border-radius: 4px;
+    background: rgba(74, 59, 82, 0.15); position: relative; overflow: hidden; cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+  .progress-segment:hover { transform: scaleY(1.5); }
+  .progress-fill{
+    position: absolute; top: 0; left: 0; height: 100%; width: 0%;
+    background: var(--pink); border-radius: 4px; transition: width 0.4s ease;
+  }
+  .progress-segment.filled .progress-fill { width: 100%; }
+  .progress-segment.current .progress-fill { width: 100%; background: var(--lavender); }
+
+  /* Music toggle */
+  .music-toggle{
+    position:absolute; top: clamp(36px, 8vh, 46px); right: 15px; z-index: 10;
+    width:34px; height:34px; border-radius:50%; border:none;
+    background: rgba(255,255,255,0.85); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; box-shadow: 0 6px 14px -8px rgba(74,59,82,0.4);
+    pointer-events:auto; transition: transform 0.2s ease;
+  }
+  .music-toggle:active{ transform: scale(0.92); }
+
+  /* Tap Zones for Navigation - moved back on top (z-index: 5) */
+  .nav-regions{ position: absolute; inset: 0; z-index: 5; display: flex; pointer-events: none; }
+  .nav-left, .nav-right{ height: 100%; width: 25%; pointer-events: auto; }
+  .nav-right{ width: 75%; }
+  .nav-left{ cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%234a3b52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>'), w-resize; z-index: 6;}
+  .nav-right{ cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%234a3b52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>'), e-resize; }
+
+  /* Stage - moved back below nav (z-index: 1) */
+  .stage{ position:absolute; inset:0; z-index: 1; perspective: 1000px; }
+
+  /* Slides */
+  .slide{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding: clamp(1.2rem,6vw,2rem) clamp(1.3rem,6vw,1.8rem);
+    opacity:0; visibility: hidden;
+    transform: translateX(40px) scale(0.98); 
+    transition: opacity 0.5s ease, transform 0.6s cubic-bezier(.23,1,.32,1), visibility 0.5s;
+    pointer-events:none; text-align:center; z-index: 1;
+  }
+  .slide.is-current{ opacity:1; visibility: visible; transform: translateX(0) scale(1); pointer-events:auto; z-index: 3; }
+  .slide.is-prev { opacity: 0; visibility: hidden; transform: translateX(-40px) scale(0.98); z-index: 2; }
+
+  /* Glassmorphism Cards */
+  .slide-card{
+    background: rgba(255, 253, 251, 0.85);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 28px; padding: clamp(1.7rem,6vw,2.4rem);
+    box-shadow: 0 20px 40px -15px rgba(255, 143, 171, 0.3);
+    max-width: 440px; width: 100%; max-height: 70vh; max-height: 70dvh; overflow-y: auto;
+    text-align: left; position: relative; z-index: 10; pointer-events: auto;
+    animation: gentle-float 6s ease-in-out infinite;
+  }
+  @keyframes gentle-float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+  }
+  
+  .slide-card.center-text{ text-align:center; }
+  .plain-block{ max-width: 30ch; z-index: 2; position: relative; animation: gentle-float 6s ease-in-out infinite reverse;}
+  .plain-block .hero-icon{ width:46px; margin:0 auto 1.1rem; display:block; filter: drop-shadow(0 4px 6px rgba(255,143,171,0.4));}
+
+  /* Typography */
+  .eyebrow{ font-family: var(--body); font-weight: 700; font-size: 0.78rem; letter-spacing: 0.08em; color: var(--pink); text-transform: lowercase; margin: 0 0 0.8rem; }
+  .plain-block h1{ font-family: var(--display); font-weight: 600; font-size: clamp(2rem, 7vw, 2.6rem); line-height: 1.25; margin: 0 0 1rem; color: var(--ink); }
+  .plain-block h2{ font-family: var(--display); font-weight: 600; font-size: clamp(1.7rem, 6vw, 2.2rem); line-height: 1.3; margin: 0; color: var(--ink); }
+  .plain-block p{ font-size: clamp(1.05rem, 2.6vw, 1.15rem); color: var(--ink-muted); line-height: 1.7; margin:0; }
+  
+  .bud-row{ display:flex; align-items:center; gap:0.5rem; margin-bottom:0.7rem; }
+  .bud-icon{ width:18px; height:18px; flex-shrink:0; }
+  .section-mark{ font-family: var(--body); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.08em; color: var(--pink); text-transform: lowercase; }
+  
+  .slide-card h2{ font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 5vw, 1.8rem); line-height: 1.3; margin: 0 0 0.9rem; color: var(--ink); }
+  .slide-card p{ font-size: clamp(1.05rem, 2.6vw, 1.1rem); line-height: 1.85; color: var(--ink-muted); margin: 0; min-height: 1.85em; }
+
+  /* Typewriter */
+  .msg-type.typing::after{ content:'|'; display:inline-block; margin-left:2px; color: var(--pink); animation: blink 0.8s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+  .validate-phrase{ position: relative; display: inline; font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .validate-phrase::before{
+    content:''; position:absolute; left:-3px; right:-3px; bottom:0.04em; top:0.18em;
+    background: var(--pink-soft); border-radius: 6px; transform: scaleX(0); transform-origin: left; z-index:-1;
+    transition: transform 0.6s cubic-bezier(.34,1.56,.64,1) 0.2s;
+  }
+  .slide.is-current .validate-phrase::before{ transform: scaleX(1); }
+
+  /* Polaroid Photos */
+  .polaroid-solo{ display:flex; justify-content:center; margin-top: 1.2rem; }
+  .polaroid{
+    background:#fff; padding:0.7rem 0.7rem 1.2rem; border-radius:4px;
+    box-shadow: 0 16px 28px -10px rgba(74,59,82,0.25), 0 4px 10px rgba(0,0,0,0.05);
+    width: 220px; position:relative; transform: rotate(var(--r, 2deg)); transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .slide.is-current .polaroid{ --r: 0deg; }
+  .polaroid::after{
+    content:''; position:absolute; top:-12px; left:50%; transform: translateX(-50%) rotate(-2deg);
+    width: 70px; height: 24px; background: rgba(255, 194, 209, 0.6);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-radius: 1px;
+    backdrop-filter: grayscale(20%) opacity(0.8);
+    clip-path: polygon(0% 5%, 100% 0%, 98% 95%, 2% 100%);
+  }
+  .polaroid-photo{
+    position:relative; width:100%; aspect-ratio: 4/5; border-radius:2px; overflow:hidden;
+    background: linear-gradient(160deg, #fff1f5, #f3eaff); box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+  }
+  .polaroid-photo img{ width:100%; height:100%; object-fit:cover; display:block; filter: contrast(1.05) saturate(1.05); }
+  .photo-placeholder{
+    display:none; position:absolute; inset:0; flex-direction:column; align-items:center; justify-content:center;
+    gap:0.4rem; color: var(--lavender); font-family: var(--body); font-weight:700;
+    font-size:0.62rem; text-align:center; padding:0.6rem; border: 2px dashed #e3d3f5; border-radius:3px;
+  }
+  .polaroid-caption{
+    margin: 0.8rem 0 0; font-family: var(--display); font-weight:600;
+    font-size:1rem; line-height:1.4; color: var(--ink); text-align:center; min-height:1.6em;
+  }
+
+  /* --- Tappable Bouquet Animation --- */
+  .bouquet-stage {
+    position: relative; width: 160px; height: 180px; margin: 0.5rem auto 0;
+  }
+  
+  .bouquet-btn {
+    background: none; border: none; padding: 0; cursor: pointer;
+    width: 100%; height: 100%; outline: none; position: relative; z-index: 20;
+    animation: bouquet-pulse 2s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+  
+  @keyframes bouquet-pulse {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 4px 8px rgba(255, 143, 171, 0.4)); }
+    50% { transform: scale(1.05) translateY(-4px); filter: drop-shadow(0 12px 16px rgba(255, 143, 171, 0.6)); }
+  }
+
+  .bouquet-stage.bloomed .bouquet-btn {
+    animation: none; cursor: default; pointer-events: none; filter: none;
+  }
+
+  .bouquet-svg { width: 100%; height: 100%; overflow: visible; }
+  
+  .b-stem { stroke-dasharray: 200; stroke-dashoffset: 200; transition: stroke-dashoffset 0.6s ease; opacity: 0; transition: stroke-dashoffset 0.6s ease, opacity 0s; }
+  .bouquet-stage.bloomed .b-stem { stroke-dashoffset: 0; opacity: 1; }
+  .bouquet-stage.bloomed .b-stem-left  { transition-delay: 0.05s; }
+  .bouquet-stage.bloomed .b-stem-right { transition-delay: 0.1s; }
+
+  .b-bloom { transform: scale(0); transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .bouquet-stage.bloomed .f-left   { transition-delay: 0.3s; transform: scale(1); }
+  .bouquet-stage.bloomed .f-center { transition-delay: 0.5s; transform: scale(1); }
+  .bouquet-stage.bloomed .f-right  { transition-delay: 0.7s; transform: scale(1); }
+  .b-buds { transition: opacity 0.2s ease 0.3s; }
+  .bouquet-stage.bloomed .b-buds { opacity: 0; }
+
+  .candle-hint{ font-family: var(--body); font-weight: 700; font-size: 0.85rem; color: var(--ink-muted); transition: opacity 0.5s ease; text-align:center; margin: -10px 0 0 0; }
+  .bouquet-stage.bloomed ~ .candle-hint{ opacity:0; }
+
+  /* Final Message */
+  .final-message{ max-height: 0; opacity: 0; overflow: hidden; transition: max-height 1.2s ease, opacity 0.8s ease; text-align:center; }
+  .final-message.show{ max-height: 400px; opacity: 1; margin-top: 1rem; }
+  .final-message p{ margin-top: 0.5rem; font-size: clamp(1.05rem, 2.6vw, 1.15rem); line-height: 1.85; color: var(--ink); font-weight: 600;}
+  .signature{ margin-top: 1rem !important; font-family: var(--display); font-weight: 700; font-size: 1.3rem !important; color: var(--pink) !important; margin-bottom: 10px;}
+  .monthsary{ font-family: var(--body); font-weight: 700; font-size: 0.85rem; color: var(--ink-muted); letter-spacing: 0.05em; margin-top: 0.4rem !important; }
+
+  @media (max-height: 600px) {
+    .slide-card { max-height: 65vh; padding: 1.2rem; }
+    .bouquet-stage { height: 130px; margin-bottom: 0;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .slide{ transition: opacity 0.2s ease, visibility 0.2s; transform:none !important; }
+    .slide-card, .plain-block { animation: none; }
+    .heart { animation:none; }
+    .bouquet-btn { animation: none; }
+    .b-stem, .b-bloom { transition: none !important; stroke-dashoffset: 0; transform: scale(1); }
+  }
+</style>
+</head>
+<body class="intro-lock">
+  <div class="intro-overlay" id="introOverlay">
+    <span class="intro-text" id="introText"></span>
+  </div>
+
+  <div class="floaters" id="floaters"></div>
+
+  <audio id="bgMusic" loop preload="auto">
+    <source src="song.mp3" type="audio/mpeg">
+  </audio>
+
+  <div class="app" id="app">
+    <div class="story-progress" id="progressContainer"></div>
+    <button class="music-toggle" id="musicToggle" aria-label="Toggle music" type="button">
+      <svg id="musicIcon" viewBox="0 0 24 24" width="18" height="18"></svg>
+    </button>
+    
+    <div class="nav-regions">
+        <div class="nav-left" id="navLeft" title="Previous"></div>
+        <div class="nav-right" id="navRight" title="Next"></div>
+    </div>
+
+    <div class="stage" id="stage">
+
+      <section class="slide">
+        <div class="plain-block" style="text-align:center;">
+          <svg class="hero-icon" viewBox="0 0 24 24" fill="none">
+            <path d="M12 21s-7.5-4.7-10-9.3C0.3 8 1.8 4 5.6 4c2.2 0 3.7 1.3 4.4 2.6C10.7 5.3 12.2 4 14.4 4 18.2 4 19.7 8 22 11.7 19.5 16.3 12 21 12 21z" fill="#ff8fab"/>
+          </svg>
+          <h1>How are you, Love?</h1>
+          <p>Are you okay?</p>
+          <div style="display:flex; gap:0.8rem; justify-content:center; margin-top:1.4rem; flex-wrap:wrap;">
+            <button id="btnOkay" style="font-family:var(--body); font-weight:700; font-size:1rem; background:var(--pink); color:#fff; border:none; border-radius:50px; padding:0.7rem 1.6rem; cursor:pointer; box-shadow:0 4px 14px -4px rgba(255,143,171,0.5); transition: transform 0.2s, box-shadow 0.2s;">I'm okay now 🌸</button>
+            <button id="btnNotOkay" style="font-family:var(--body); font-weight:700; font-size:1rem; background:#fff; color:var(--ink); border:2px solid var(--pink-soft); border-radius:50px; padding:0.7rem 1.6rem; cursor:pointer; transition: transform 0.2s, box-shadow 0.2s;">Not yet 🥺</button>
+          </div>
+          <p id="notOkayMsg" style="display:none; margin-top:1.2rem; font-size:0.95rem; color:var(--ink-muted); line-height:1.7; max-width:28ch; margin-left:auto; margin-right:auto;">That's okay, Love. Read through this first — it'll help you feel better. I'm here. 💗</p>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="slide-card">
+          <div class="bud-row">
+            <svg class="bud-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffc2d1"/><circle cx="12" cy="12" r="2" fill="#ffd166"/></svg>
+            <span class="section-mark">i understand now</span>
+          </div>
+          <h2>You're not <span class="validate-phrase">too sensitive</span>.</h2>
+          <p class="msg-type">I want you to know that you're never 'too much' with me. You’re just real, and I love how deeply you feel things. That’s a beautiful part of who you are, not a flaw.</p>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="slide-card">
+          <div class="bud-row">
+            <svg class="bud-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#c9a7eb"/><circle cx="12" cy="12" r="2" fill="#ffd166"/></svg>
+            <span class="section-mark">i understand now</span>
+          </div>
+          <h2>It's not embarrassing to <span class="validate-phrase">ask for clarity</span>.</h2>
+          <p class="msg-type">Every time you chose to speak up instead of staying quiet, that was something that should never have been met with anger. You deserve to be heard without having to defend your own feelings first.</p>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="slide-card">
+          <div class="bud-row">
+            <svg class="bud-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffc9a8"/><circle cx="12" cy="12" r="2" fill="#ffd166"/></svg>
+            <span class="section-mark">i understand now</span>
+          </div>
+          <h2>All you really wanted was to <span class="validate-phrase">feel safe</span>.</h2>
+          <p class="msg-type">You weren't asking for perfect. You were just asking for connection, clarity, and a partner willing to meet you halfway. It was that simple — but I gave you the opposite.</p>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="slide-card">
+          <div class="bud-row">
+            <svg class="bud-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ff8fab"/><circle cx="12" cy="12" r="2" fill="#ffd166"/></svg>
+            <span class="section-mark">here's my promise</span>
+          </div>
+          <h2>Next time, <span class="validate-phrase">I'll listen first</span>.</h2>
+          <p class="msg-type">I won't rush to explain myself. I won't make the moment about me when it should be about you. And if I mess up again, I want you to tell me right away — because I'd rather know than not.</p>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="plain-block">
+          <p class="eyebrow">three things I want you to remember</p>
+          <h2>You, truly.</h2>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="slide-card center-text">
+          <p class="eyebrow">one of the reasons</p>
+          <div class="polaroid-solo">
+            <figure class="polaroid" style="--r: -4deg;">
+              <div class="polaroid-photo">
+                <img src="photo1.jpg" alt="Photo 1" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="photo-placeholder">
+                  <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 7h3l2-2h6l2 2h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z" stroke="#c9a7eb" stroke-width="1.6" fill="none"/><circle cx="12" cy="13" r="3.4" stroke="#c9a7eb" stroke-width="1.6" fill="none"/></svg>
+                  <span>photo1.jpg</span>
+                </div>
+              </div>
+              <figcaption class="polaroid-caption msg-type">Whenever you're here, everything feels lighter.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="slide-card center-text">
+          <p class="eyebrow">another one</p>
+          <div class="polaroid-solo">
+            <figure class="polaroid" style="--r: 3deg;">
+              <div class="polaroid-photo">
+                <img src="photo2.jpg" alt="Photo 2" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="photo-placeholder">
+                  <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 7h3l2-2h6l2 2h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z" stroke="#c9a7eb" stroke-width="1.6" fill="none"/><circle cx="12" cy="13" r="3.4" stroke="#c9a7eb" stroke-width="1.6" fill="none"/></svg>
+                  <span>photo2.jpg</span>
+                </div>
+              </div>
+              <figcaption class="polaroid-caption msg-type">This is the smile that makes my day.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="slide-card center-text">
+          <p class="eyebrow">and one more</p>
+          <div class="polaroid-solo">
+            <figure class="polaroid" style="--r: -2deg;">
+              <div class="polaroid-photo">
+                <img src="photo3.jpg" alt="Photo 3" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="photo-placeholder">
+                  <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 7h3l2-2h6l2 2h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z" stroke="#c9a7eb" stroke-width="1.6" fill="none"/><circle cx="12" cy="13" r="3.4" stroke="#c9a7eb" stroke-width="1.6" fill="none"/></svg>
+                  <span>photo3.jpg</span>
+                </div>
+              </div>
+              <figcaption class="polaroid-caption msg-type">You're in every version of my plans.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide closing" id="finalSlide">
+        <div class="slide-card center-text">
+          <p class="eyebrow">for you</p>
+          
+          <div class="bouquet-stage" id="bouquetStage">
+            <button class="bouquet-btn" id="bouquetBtn" aria-label="Tap to bloom the bouquet">
+              <svg class="bouquet-svg" viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Stems (behind everything) -->
+                <line class="b-stem b-stem-left"   x1="40" y1="100" x2="60" y2="155" stroke="#8cb369" stroke-width="4" stroke-linecap="round"/>
+                <line class="b-stem b-stem-center" x1="80" y1="90"  x2="80" y2="155" stroke="#8cb369" stroke-width="4" stroke-linecap="round"/>
+                <line class="b-stem b-stem-right"  x1="120" y1="100" x2="100" y2="155" stroke="#8cb369" stroke-width="4" stroke-linecap="round"/>
+                <!-- Wrapper (in front of stems) -->
+                <path d="M55 200 L25 100 C50 115,110 115,135 100 L105 200 Z" fill="#ffffff"/>
+                <!-- Bow -->
+                <path d="M80 145 Q60 135 55 155 Q80 155 80 145 Q100 135 105 155 Q80 155 80 145 Z" fill="#ffc2d1"/>
+                <line x1="80" y1="145" x2="65" y2="180" stroke="#ffc2d1" stroke-width="4" stroke-linecap="round"/>
+                <line x1="80" y1="145" x2="95" y2="180" stroke="#ffc2d1" stroke-width="4" stroke-linecap="round"/>
+                <!-- Buds (always visible before bloom) -->
+                <g class="b-buds">
+                  <circle cx="40" cy="100" r="9" fill="#c9a7eb"/>
+                  <circle cx="40" cy="100" r="4" fill="#ffd166"/>
+                  <circle cx="80" cy="88" r="11" fill="#ff8fab"/>
+                  <circle cx="80" cy="88" r="5" fill="#ffd166"/>
+                  <circle cx="120" cy="100" r="9" fill="#ffc9a8"/>
+                  <circle cx="120" cy="100" r="4" fill="#ffd166"/>
+                </g>
+                <!-- Bloomed flowers -->
+                <g class="b-bloom f-left"   style="transform-origin:40px 100px">
+                  <circle cx="40" cy="92"  r="12" fill="#c9a7eb"/>
+                  <circle cx="48" cy="108" r="12" fill="#c9a7eb"/>
+                  <circle cx="32" cy="108" r="12" fill="#c9a7eb"/>
+                  <circle cx="40" cy="100" r="8"  fill="#ffd166"/>
+                </g>
+                <g class="b-bloom f-center" style="transform-origin:80px 88px">
+                  <circle cx="80" cy="74"  r="14" fill="#ff8fab"/>
+                  <circle cx="92" cy="95"  r="14" fill="#ff8fab"/>
+                  <circle cx="68" cy="95"  r="14" fill="#ff8fab"/>
+                  <circle cx="80" cy="88"  r="10" fill="#ffd166"/>
+                </g>
+                <g class="b-bloom f-right"  style="transform-origin:120px 100px">
+                  <circle cx="120" cy="92"  r="12" fill="#ffc9a8"/>
+                  <circle cx="128" cy="108" r="12" fill="#ffc9a8"/>
+                  <circle cx="112" cy="108" r="12" fill="#ffc9a8"/>
+                  <circle cx="120" cy="100" r="8"  fill="#ffd166"/>
+                </g>
+              </svg>
+            </button>
+          </div>
+          <p class="candle-hint" id="candleHint">tap the bouquet</p>
+
+          <div class="final-message" id="finalMessage">
+            <p class="msg-type" id="finalMsgText">Sorry isn't enough without change. But starting today, I'm really going to listen to you.</p>
+            <p class="signature">— Al</p>
+            <p class="monthsary">🎀 Happy Monthsary! 🎀</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide">
+        <div class="plain-block" style="text-align:center;">
+          <p class="eyebrow">for you 🎀</p>
+          <h1 style="font-size: clamp(2rem, 9vw, 3rem); color: var(--pink);">Happy Monthsary, Love!</h1>
+          <p style="margin-top: 0.8rem;">I love you so much. 🌸</p>
+        </div>
+      </section>
+
+<script>
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Background music ---------- */
+  const bgMusic = document.getElementById('bgMusic');
+  const musicToggle = document.getElementById('musicToggle');
+  const musicIcon = document.getElementById('musicIcon');
+  bgMusic.volume = 0.55;
+
+  const ICON_ON = '<path d="M5 9v6h4l5 5V4L9 9H5z" fill="#4a3b52"/><path d="M16.5 8a5 5 0 010 8M19 5.5a9 9 0 010 13" stroke="#4a3b52" stroke-width="1.6" stroke-linecap="round" fill="none"/>';
+  const ICON_OFF = '<path d="M5 9v6h4l5 5V4L9 9H5z" fill="#4a3b52"/><path d="M16 9l5 6M21 9l-5 6" stroke="#4a3b52" stroke-width="1.8" stroke-linecap="round"/>';
+  musicIcon.innerHTML = ICON_ON;
+
+  function tryPlayMusic(){ bgMusic.play().catch(() => {}); }
+  function unlockMusic(){
+    tryPlayMusic();
+    document.removeEventListener('click', unlockMusic);
+    document.removeEventListener('touchstart', unlockMusic);
+  }
+  document.addEventListener('click', unlockMusic, { once: true });
+  document.addEventListener('touchstart', unlockMusic, { once: true, passive: true });
+
+  musicToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    bgMusic.muted = !bgMusic.muted;
+    musicIcon.innerHTML = bgMusic.muted ? ICON_OFF : ICON_ON;
+    if (!bgMusic.muted) tryPlayMusic();
+  });
+
+  /* ---------- Intro ---------- */
+  const introOverlay = document.getElementById('introOverlay');
+  const introText = document.getElementById('introText');
+  const introSteps = [
+    { text: '3', cls: 'number', dur: 500 },
+    { text: '2', cls: 'number', dur: 500 },
+    { text: '1', cls: 'number', dur: 500 },
+    { text: 'Sorry.', cls: '', dur: 800 },
+    { text: 'Love.', cls: '', dur: 800 },
+    { text: 'I love you so much.', cls: '', dur: 1400 }
+  ];
+  let introStep = 0;
+  function runIntroStep(){
+    if (introStep >= introSteps.length) {
+      introOverlay.classList.add('hide');
+      document.body.classList.remove('intro-lock');
+      setTimeout(() => { introOverlay.remove(); startApp(); }, 850);
+      return;
+    }
+    const step = introSteps[introStep];
+    introText.textContent = step.text;
+    introText.className = 'intro-text' + (step.cls ? ' ' + step.cls : '');
+    void introText.offsetWidth;
+    introText.classList.add('show');
+    setTimeout(() => {
+      introText.classList.remove('show');
+      setTimeout(() => { introStep++; runIntroStep(); }, 250);
+    }, reduceMotion ? step.dur / 2 : step.dur);
+  }
+  window.addEventListener('load', runIntroStep);
+
+  /* ---------- Floaters ---------- */
+  const floaters = document.getElementById('floaters');
+  const heartColors = ['', 'lav', 'peach'];
+  const heartCount = window.innerWidth < 768 ? 6 : 12;
+  for (let i = 0; i < heartCount; i++) {
+    const h = document.createElement('span');
+    h.className = 'heart ' + heartColors[i % heartColors.length];
+    h.textContent = '♥';
+    h.style.left = (Math.random() * 96) + '%';
+    h.style.animationDuration = (12 + Math.random() * 10) + 's';
+    h.style.animationDelay = (Math.random() * 10) + 's';
+    h.style.fontSize = (10 + Math.random() * 10) + 'px';
+    floaters.appendChild(h);
+  }
+
+  /* ---------- Typewriter ---------- */
+  let activeTyper = null;
+  function typeText(el, text, speed){
+    el.classList.add('typing'); el.textContent = '';
+    let i = 0, timer = null, done = false;
+    function step(){
+      if (done) return;
+      if (i <= text.length){ el.textContent = text.slice(0, i); i++; timer = setTimeout(step, speed); }
+      else finish();
+    }
+    function finish(){
+      if (done) return;
+      done = true; clearTimeout(timer);
+      el.textContent = text; el.classList.remove('typing');
+      if (activeTyper && activeTyper.finish === finish) activeTyper = null;
+    }
+    step(); return { finish };
+  }
+  function startTyping(el){
+    const text = el.dataset.fullText;
+    if (!text) return;
+    if (reduceMotion) { el.textContent = text; activeTyper = null; }
+    else activeTyper = typeText(el, text, 22);
+  }
+  const msgEls = document.querySelectorAll('.msg-type');
+  msgEls.forEach(el => { el.dataset.fullText = el.textContent; el.textContent = ''; });
+
+  /* ---------- Slide Navigation ---------- */
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  const progressContainer = document.getElementById('progressContainer');
+  let current = 0; let appStarted = false;
+
+  for (let i = 0; i < total; i++) {
+    const seg = document.createElement('div'); seg.className = 'progress-segment';
+    const fill = document.createElement('div'); fill.className = 'progress-fill';
+    seg.appendChild(fill);
+    seg.addEventListener('click', (e) => { e.stopPropagation(); if(appStarted) goToSlide(i); });
+    progressContainer.appendChild(seg);
+  }
+  const segments = Array.from(progressContainer.children);
+
+  function updateChrome(){
+    segments.forEach((seg, i) => {
+      seg.classList.remove('filled', 'current');
+      if (i < current) seg.classList.add('filled');
+      if (i === current) seg.classList.add('current');
+    });
+  }
+
+  function showSlide(index){
+    if(activeTyper) activeTyper.finish();
+    slides.forEach((s, i) => {
+      s.classList.remove('is-current', 'is-prev');
+      if (i === index) s.classList.add('is-current');
+      else if (i < index) s.classList.add('is-prev');
+    });
+    current = index; updateChrome();
+
+    // Disable nav overlay on first slide so buttons are clickable
+    const navLeft = document.getElementById('navLeft');
+    const navRight = document.getElementById('navRight');
+    if (index === 0) {
+      navLeft.style.pointerEvents = 'none';
+      navRight.style.pointerEvents = 'none';
+    } else {
+      navLeft.style.pointerEvents = 'auto';
+      navRight.style.pointerEvents = 'auto';
+    }
+    
+    const msg = slides[index].querySelector('.msg-type');
+    if (msg && !msg.dataset.shown && msg.id !== 'finalMsgText') {
+      msg.dataset.shown = 'true';
+      setTimeout(() => startTyping(msg), 450);
+    }
+  }
+
+  function next(){ if (current < total - 1) showSlide(current + 1); }
+  function prev(){ if (current > 0) showSlide(current - 1); }
+  function goToSlide(idx){ if(idx >= 0 && idx < total && idx !== current) showSlide(idx); }
+
+  function handleAdvance(){
+    if (activeTyper) { activeTyper.finish(); return; }
+    next();
+  }
+  function startApp(){ if(appStarted) return; appStarted = true; showSlide(0); }
+
+  /* ---------- Greeting Buttons ---------- */
+  document.getElementById('btnOkay').addEventListener('click', (e) => {
+    e.stopPropagation();
+    next();
+  });
+  document.getElementById('btnNotOkay').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const msg = document.getElementById('notOkayMsg');
+    msg.style.display = 'block';
+  });
+
+
+  let bouquetBloomed = false;
+  const bouquetBtn = document.getElementById('bouquetBtn');
+  const bouquetStage = document.getElementById('bouquetStage');
+  const finalMessage = document.getElementById('finalMessage');
+  const finalMsgText = document.getElementById('finalMsgText');
+
+  function triggerBouquet() {
+    if (bouquetBloomed) return;
+    bouquetBloomed = true;
+    bouquetStage.classList.add('bloomed');
+    finalMessage.classList.add('show');
+    
+    setTimeout(() => {
+      finalMsgText.dataset.shown = 'true';
+      startTyping(finalMsgText);
+    }, 1000);
+  }
+
+  const finalSlideIndex = slides.findIndex(s => s.id === 'finalSlide');
+
+  function isOverBouquet(clientX, clientY) {
+    if (current !== finalSlideIndex || bouquetBloomed) return false;
+    if (!bouquetBtn) return false;
+    const rect = bouquetBtn.getBoundingClientRect();
+    return (clientX >= rect.left && clientX <= rect.right &&
+            clientY >= rect.top && clientY <= rect.bottom);
+  }
+
+  // Show a 'pointer' cursor when hovering over the bouquet (even though it sits beneath the nav overlay)
+  function handleCursor(e) {
+    if (isOverBouquet(e.clientX, e.clientY)) {
+      e.target.style.cursor = 'pointer';
+    } else {
+      e.target.style.cursor = '';
+    }
+  }
+
+  document.getElementById('navRight').addEventListener('mousemove', handleCursor);
+  document.getElementById('navLeft').addEventListener('mousemove', handleCursor);
+
+  /* ---------- Navigation Clicks (Hit Testing) ---------- */
+  document.getElementById('navRight').addEventListener('click', (e) => {
+    // If the bouquet area is tapped/clicked, trigger the bloom and DON'T change slides
+    if (isOverBouquet(e.clientX, e.clientY)) {
+      triggerBouquet();
+      return;
+    }
+    handleAdvance();
+  });
+  
+  document.getElementById('navLeft').addEventListener('click', (e) => {
+    // In case the bouquet's hit area extends into the left half
+    if (isOverBouquet(e.clientX, e.clientY)) {
+      triggerBouquet();
+      return;
+    }
+    if (activeTyper) { activeTyper.finish(); return; } 
+    prev();
+  });
+
+  // Keyboard
+  document.addEventListener('keydown', (e) => {
+    if(!appStarted) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); handleAdvance(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  });
+
+  // Swipe Gestures
+  let touchStartX = 0; let touchEndX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive: true});
+  document.addEventListener('touchend', e => {
+    touchEndX = e.changedTouches[0].screenX;
+    if (touchEndX < touchStartX - 50) handleAdvance(); 
+    if (touchEndX > touchStartX + 50) { if (activeTyper) { activeTyper.finish(); return; } prev(); }
+  }, {passive: true});
+
+</script>
+</body>
+</html>
